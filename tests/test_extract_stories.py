@@ -45,3 +45,54 @@ class ContinuationTests(unittest.TestCase):
         result = link_continuations([story])[0]
         self.assertEqual(result["continued_to_page"], 3)
         self.assertNotIn("story_id", result)
+
+
+def story(page, title, body=""):
+    return {
+        "paper": "TKP",
+        "date": "2009-01-08",
+        "page": page,
+        "headline": title,
+        "body": body,
+        "salience": {"bbox": [10, 200, 100, 500]},
+    }
+
+
+class PairIntegrityTests(unittest.TestCase):
+    def test_ambiguous_matches_retain_only_page_cues(self):
+        for stories in [
+            [
+                story(1, "First report", "Contd on Pg 3"),
+                story(3, "First report"),
+                story(3, "First report again"),
+            ],
+            [
+                story(1, "First report", "Contd on Pg 3"),
+                story(1, "Second report", "Contd on Pg 3"),
+                story(3, "Roundup", "Contd from Pg 1"),
+            ],
+            [
+                story(1, "First report", "Contd on Pg 3"),
+                story(3, "First report", "Contd on Pg 5"),
+                story(5, "First report"),
+            ],
+        ]:
+            with self.subTest(stories=stories):
+                linked = link_continuations(stories)
+                self.assertEqual(linked[0]["continued_to_page"], 3)
+                for row in linked:
+                    self.assertNotIn("story_id", row)
+                    self.assertNotIn("part", row)
+
+    def test_distinct_pairs_at_same_height_have_distinct_ids(self):
+        a, b, c, d = link_continuations(
+            [
+                story(1, "First report", "Contd on Pg 3"),
+                story(1, "Second report", "Contd on Pg 3"),
+                story(3, "First report"),
+                story(3, "Second report"),
+            ]
+        )
+        self.assertEqual(a["story_id"], c["story_id"])
+        self.assertEqual(b["story_id"], d["story_id"])
+        self.assertNotEqual(a["story_id"], b["story_id"])

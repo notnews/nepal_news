@@ -32,8 +32,10 @@ Additional limitations found in the code:
   mappings. The README's earlier character-exact claim lacked checked-in gold.
 - `column_span` is a width fraction, and bounding-box area includes whitespace
   and potentially unrelated material.
-- Continuation matching handles pairs heuristically; IDs are assigned only
-  to matches and derive from rounded vertical positions.
+- The original continuation heuristic used rounded vertical positions for IDs.
+  The current linker uses the source row within the issue. Only isolated pairs
+  get IDs. Ties, shared targets, and chains retain their page cues for review.
+  An isolated pair can still be a false match, and row IDs depend on input order.
 - Byline, caption, and inset detection does not remove their text from body.
 - Pages without text silently disappear from the story output.
 
