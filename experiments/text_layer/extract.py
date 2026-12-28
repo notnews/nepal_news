@@ -277,27 +277,34 @@ def link_continuations(stories):
         st["continued_from_page"] = find_jump(
             st["headline"] + " " + st["body"][:120], FROM_RE
         )
-    for st in stories:
+    # Count all best-scoring claims before writing IDs. A shared endpoint
+    # cannot represent two links in the two-part output format.
+    claims = []
+    for i, st in enumerate(stories):
         tgt = st.get("continued_to_page")
         if not tgt:
             continue
         head_tokens = set(st["headline"].split())
-        best, best_ov = None, 1
-        for c in stories:
+        best, best_ov = [], 2
+        for j, c in enumerate(stories):
             if c["page"] != tgt or c is st:
                 continue
             ov = len(head_tokens & set((c["headline"] + " " + c["body"][:150]).split()))
             if c.get("continued_from_page") == st["page"]:
                 ov += 3
             if ov > best_ov:
-                best, best_ov = c, ov
-        if best is not None:
-            sid = (
-                f'{st["paper"]}_{st["date"]}_p{st["page"]}_'
-                f'{round(st["salience"]["bbox"][1])}'
-            )
-            st["story_id"] = best["story_id"] = sid
-            st["part"], best["part"] = 1, 2
+                best, best_ov = [], ov
+            if ov == best_ov:
+                best.append(j)
+        claims.extend((i, j) for j in best)
+
+    degree = Counter(index for pair in claims for index in pair)
+    for i, j in claims:
+        if degree[i] == degree[j] == 1:
+            st = stories[i]
+            sid = f'{st["paper"]}_{st["date"]}_p{st["page"]}_row{i + 1}'
+            st["story_id"] = stories[j]["story_id"] = sid
+            st["part"], stories[j]["part"] = 1, 2
     return stories
 
 
